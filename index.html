@@ -24,6 +24,8 @@
   th { background: #1a1e26; color: #ff6b35; }
   a { color: #ff6b35; }
   .tag { display: inline-block; background: #ff6b35; color: #0e1116; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; margin-right: 6px; }
+  ul.features { margin: 8px 0 0 20px; }
+  ul.features li { margin: 4px 0; }
 </style>
 </head>
 <body>
@@ -35,9 +37,21 @@
 
   <div class="card">
     <h2>Modbus Field Tester</h2>
-    <p>Download the Windows field tester executable. Run it on a laptop connected to the RTU or gateway to poll registers, force coils, and capture responses without a full SCADA install.</p>
-    <p><a href="/ModbusFieldTester.exe" download style="display:inline-block;background:#ff6b35;color:#0e1116;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:700;">Download ModbusFieldTester.exe (12.4 MB)</a></p>
-    <p style="font-size:0.85rem;color:#9aa0a6;">Windows executable. May trigger SmartScreen on first run — choose More info → Run anyway if you trust the source.</p>
+    <p><strong>Standalone Windows utility for testing Modbus TCP devices in the field.</strong><br>
+    No Python, no installation, no dependencies. Just copy the EXE and run it.</p>
+    <p>Designed for technicians who need to quickly verify registers, data types, and byte order on RTUs, PLCs, flow computers, meters, and other Modbus devices — without a full SCADA workstation.</p>
+    <ul class="features">
+      <li>Modbus TCP client (port 502)</li>
+      <li>Read Holding Registers (Function 03) with automatic chunking</li>
+      <li>Write Single / Multiple Registers</li>
+      <li>Data types: 16-bit Integer, 32-bit Float (IEEE-754 / R4), 32-bit Integer</li>
+      <li>Byte swap and Word swap options</li>
+      <li>Live polling and clear results / log</li>
+      <li>Simple clean GUI — fully portable EXE</li>
+    </ul>
+    <p style="margin-top:14px"><a href="/ModbusFieldTester.exe" download style="display:inline-block;background:#ff6b35;color:#0e1116;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:700;">Download ModbusFieldTester.exe (12.4 MB)</a></p>
+    <p style="font-size:0.85rem;color:#9aa0a6;">Windows 10/11 64-bit. May trigger SmartScreen on first run — choose More info → Run anyway if you trust the source.</p>
+    <p style="font-size:0.9rem;margin-top:8px"><strong>Ideal for:</strong> verifying device maps before connecting to CygNet / Ignition / other SCADA, confirming 32-bit float byte order, and quick field checks.</p>
   </div>
 
   <div class="card">
