@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modbus Toolbox — ScadaToolbox</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #0e1116; color: #e8e8e8; line-height: 1.5; }
+  header { padding: 40px 24px 16px; text-align: center; background: #161a20; border-bottom: 1px solid #2a303a; }
+  header h1 { margin: 0; font-size: 2.2rem; color: #ff6b35; }
+  header p { margin: 8px 0 0; color: #9aa0a6; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 48px; }
+  h2 { color: #ff6b35; margin-top: 2rem; border-bottom: 1px solid #2a303a; padding-bottom: 6px; }
+  h3 { color: #e8e8e8; }
+  .card { background: #1a1e26; border: 1px solid #2a303a; border-radius: 12px; padding: 20px; margin: 16px 0; }
+  label { display: block; margin: 12px 0 6px; font-weight: 600; color: #b0b6bd; }
+  textarea, select, input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #2a303a; background: #0e1116; color: #e8e8e8; font-family: ui-monospace, monospace; }
+  button { background: #ff6b35; color: #0e1116; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+  button:hover { background: #ff8555; }
+  pre { background: #0e1116; border: 1px solid #2a303a; border-radius: 8px; padding: 14px; overflow-x: auto; white-space: pre-wrap; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+  th, td { border: 1px solid #2a303a; padding: 8px 10px; text-align: left; }
+  th { background: #1a1e26; color: #ff6b35; }
+  a { color: #ff6b35; }
+  .tag { display: inline-block; background: #ff6b35; color: #0e1116; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; margin-right: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Modbus Toolbox</h1>
+  <p>Field tools for Modbus RTU and TCP — decode frames, look up codes, and poll smarter.</p>
+</header>
+<div class="wrap">
+
+  <div class="card">
+    <h2>What this does</h2>
+    <p>Modbus is the workhorse serial and Ethernet protocol for talking to RTUs, PLCs, flow computers, and meters in the field. This page gives you a fast client-side decoder so you can paste a captured frame and see exactly what it means, plus a quick reference for the function codes and exception responses you hit every day on a lease.</p>
+    <p>Everything runs in your browser. Nothing is sent anywhere.</p>
+  </div>
+
+  <div class="card">
+    <h2>How to use it</h2>
+    <ol>
+      <li>Capture a Modbus frame (serial sniffer, Wireshark, or terminal dump).</li>
+      <li>Paste the hex into the decoder below. Spaces or no spaces both work.</li>
+      <li>Pick RTU or TCP if it doesn’t auto-detect.</li>
+      <li>Hit Decode. You get slave/unit ID, function code, address, quantity or data, and CRC/MBAP status.</li>
+      <li>Use the tables below when a slave answers with an exception or you need the right function code for a poll.</li>
+    </ol>
+    <p>Common oilfield use: read holding registers for orifice DP, static pressure, temperature, and flow on an EFM, or write a coil to open a valve.</p>
+  </div>
+
+  <div class="card">
+    <h2>Frame Decoder</h2>
+    <label for="frame">Hex frame</label>
+    <textarea id="frame" rows="3" placeholder="Example RTU: 01 03 00 00 00 0A C5 CD">01 03 00 00 00 0A C5 CD</textarea>
+    <label for="transport">Transport</label>
+    <select id="transport">
+      <option value="auto">Auto-detect</option>
+      <option value="rtu">RTU</option>
+      <option value="tcp">TCP</option>
+    </select>
+    <button onclick="decode()">Decode</button>
+    <pre id="result">Paste a frame and click Decode.</pre>
+  </div>
+
+  <div class="card">
+    <h2>Common Function Codes</h2>
+    <table>
+      <tr><th>Code</th><th>Name</th><th>What it does</th><th>Typical use</th></tr>
+      <tr><td>01</td><td>Read Coils</td><td>Read discrete outputs</td><td>Valve open/close status</td></tr>
+      <tr><td>02</td><td>Read Discrete Inputs</td><td>Read discrete inputs</td><td>High-level alarms, limit switches</td></tr>
+      <tr><td>03</td><td>Read Holding Registers</td><td>Read 16-bit registers</td><td>Pressure, temperature, flow, setpoints</td></tr>
+      <tr><td>04</td><td>Read Input Registers</td><td>Read input registers</td><td>Analog process values</td></tr>
+      <tr><td>05</td><td>Write Single Coil</td><td>Force one coil</td><td>Open or close a valve</td></tr>
+      <tr><td>06</td><td>Write Single Register</td><td>Write one register</td><td>Change a setpoint</td></tr>
+      <tr><td>15</td><td>Write Multiple Coils</td><td>Write several coils</td><td>Batch outputs</td></tr>
+      <tr><td>16</td><td>Write Multiple Registers</td><td>Write several registers</td><td>Download a configuration block</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Exception Codes</h2>
+    <table>
+      <tr><th>Code</th><th>Name</th><th>Meaning</th><th>What to check</th></tr>
+      <tr><td>01</td><td>Illegal Function</td><td>Slave does not support that function</td><td>Wrong FC or device does not implement it</td></tr>
+      <tr><td>02</td><td>Illegal Data Address</td><td>Address out of range</td><td>Map offset, zero-based vs one-based</td></tr>
+      <tr><td>03</td><td>Illegal Data Value</td><td>Bad quantity or value</td><td>Quantity too large or value out of range</td></tr>
+      <tr><td>04</td><td>Slave Device Failure</td><td>Unrecoverable error in slave</td><td>Device fault, power, or firmware</td></tr>
+      <tr><td>0A</td><td>Gateway Path Unavailable</td><td>Gateway could not route</td><td>Unit ID routing table</td></tr>
+      <tr><td>0B</td><td>Gateway Target Failed to Respond</td><td>Timeout on the serial side</td><td>Wiring, baud, slave ID, or power</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>RTU vs TCP quick notes</h2>
+    <p><span class="tag">RTU</span> Slave ID + Function + Data + CRC16. Frame ends with 3.5 character silence. Used on RS-485.</p>
+    <p><span class="tag">TCP</span> MBAP header (transaction, protocol, length, unit ID) + Function + Data. Port 502. Unit ID is usually the slave address behind a gateway.</p>
+    <p>When a gateway is in the path, the Unit Identifier in the MBAP header is what gets mapped to the RTU slave address.</p>
+  </div>
+
+  <p style="text-align:center;color:#666;margin-top:32px"><a href="https://scadatoolbox.com">← Back to ScadaToolbox</a></p>
+</div>
+
+<script>
+function parseHex(str) {
+  return str.trim().replace(/[^0-9a-fA-F]/g, '').match(/.{1,2}/g)?.map(b => parseInt(b, 16)) || [];
+}
+function crc16(bytes) {
+  let crc = 0xFFFF;
+  for (let b of bytes) {
+    crc ^= b;
+    for (let i = 0; i < 8; i++) crc = (crc & 1) ? (crc >> 1) ^ 0xA001 : crc >> 1;
+  }
+  return crc;
+}
+function decode() {
+  const raw = document.getElementById('frame').value;
+  const bytes = parseHex(raw);
+  const mode = document.getElementById('transport').value;
+  const out = document.getElementById('result');
+  if (bytes.length < 4) { out.textContent = 'Need more bytes.'; return; }
+
+  let isTCP = mode === 'tcp' || (mode === 'auto' && bytes.length >= 8 && bytes[2] === 0 && bytes[3] === 0);
+  let lines = [];
+
+  if (isTCP) {
+    if (bytes.length < 8) { out.textContent = 'TCP frame too short.'; return; }
+    const tx = (bytes[0] << 8) | bytes[1];
+    const proto = (bytes[2] << 8) | bytes[3];
+    const len = (bytes[4] << 8) | bytes[5];
+    const unit = bytes[6];
+    const fc = bytes[7];
+    lines.push(`Transport: TCP`);
+    lines.push(`Transaction: ${tx}`);
+    lines.push(`Protocol: ${proto}`);
+    lines.push(`Length: ${len}`);
+    lines.push(`Unit ID: ${unit}`);
+    lines.push(`Function: ${fc} (0x${fc.toString(16).padStart(2,'0')})`);
+    const data = bytes.slice(8);
+    lines.push(`Data (${data.length} bytes): ${data.map(b=>b.toString(16).padStart(2,'0')).join(' ')}`);
+  } else {
+    const slave = bytes[0];
+    const fc = bytes[1];
+    const data = bytes.slice(2, -2);
+    const crcGot = bytes[bytes.length-2] | (bytes[bytes.length-1] << 8);
+    const crcCalc = crc16(bytes.slice(0, -2));
+    lines.push(`Transport: RTU`);
+    lines.push(`Slave ID: ${slave}`);
+    lines.push(`Function: ${fc} (0x${fc.toString(16).padStart(2,'0')})`);
+    lines.push(`Data: ${data.map(b=>b.toString(16).padStart(2,'0')).join(' ')}`);
+    lines.push(`CRC received: 0x${crcGot.toString(16).padStart(4,'0')}`);
+    lines.push(`CRC calculated: 0x${crcCalc.toString(16).padStart(4,'0')} ${crcGot === crcCalc ? 'OK' : 'BAD'}`);
+  }
+  out.textContent = lines.join('\n');
+}
+</script>
+</body>
+</html>
